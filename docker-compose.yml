@@ -1,0 +1,125 @@
+# OllamaManager - Docker Compose Configuratios s 
+# Generic version for easy deployment and customization
+
+version: '3.8'
+
+services:
+  # Main Ollama LLM Server
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-server
+    restart: unless-stopped
+    
+    # Network Configuration
+    ports:
+      - "11434:11434"                    # Main API port
+    
+    # Storage Configuration - Generic paths
+    volumes:
+      - ./data/ollama:/home/ubuntu/.ollama  # Models & configurations (fixed path)
+      - ./data/logs:/var/log/ollama      # Logs
+      - ./data/cache:/home/ubuntu/.cache    # Model cache (fixed path)
+    
+    # Environment Configuration
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_ORIGINS=*                 # Allow CORS for web interfaces
+      - OLLAMA_NUM_PARALLEL=2            # Concurrent request handling
+      - OLLAMA_MAX_LOADED_MODELS=2       # Limit loaded models for memory
+      - OLLAMA_FLASH_ATTENTION=1         # Enable flash attention optimization
+      - OLLAMA_DEBUG=false               # Set to true for debug logging
+      - OLLAMA_KEEP_ALIVE=10m            # Keep models in memory for 10 minutes
+      - OLLAMA_GPU_OVERHEAD=0.15         # Reserve 15% GPU memory
+    
+    # Resource Management
+    deploy:
+      resources:
+        limits:
+          memory: 8G                     # Adjust based on your system
+          cpus: '4.0'                    # Maximum CPU cores
+        reservations:
+          memory: 2G                     # Minimum guaranteed memory
+    
+    # Health Monitoring
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:11434/api/tags || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    
+    # Logging Configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+        compress: "true"
+    
+    # Security
+    user: "1000:1000"                    # Run as non-root user
+    read_only: false
+    
+    # Network Configuration
+    networks:
+      - ollama-network
+    
+    # Labels for organization
+    labels:
+      - "com.docker.compose.project=ollama"
+      - "com.docker.compose.service=ollama"
+      - "description=Ollama LLM Server"
+      - "version=latest"
+
+  # OllamaManager Web Interface
+  ollama-manager:
+    build: .
+    container_name: ollama-manager-app
+    restart: unless-stopped
+    
+    # Network Configuration
+    ports:
+      - "5003:5000"                      # Web interface port
+    
+    # Environment Configuration
+    environment:
+      - FLASK_ENV=production
+      - OLLAMA_HOST=ollama               # Connect to ollama service (uses service name)
+      - OLLAMA_PORT=11434
+    
+    # Dependencies
+    depends_on:
+      - ollama
+    
+    # Storage for persistent data
+    volumes:
+      - ./data/gui:/app/data             # GUI data storage
+      - ./data/logs:/app/logs            # Application logs
+      - ./data/chats:/app/chats          # Chat history storage
+      - /var/run/docker.sock:/var/run/docker.sock  # Docker socket access
+    
+    # Network Configuration
+    networks:
+      - ollama-network
+    
+    # Labels for organization
+    labels:
+      - "com.docker.compose.project=ollama"
+      - "com.docker.compose.service=ollama-manager"
+      - "description=OllamaManager Web Interface"
+      - "version=1.0"
+
+# Networks
+networks:
+  ollama-network:
+    driver: bridge
+    name: ollama-network
+
+# Volumes for persistent data
+volumes:
+  ollama-data:
+    driver: local
+  ollama-logs:
+    driver: local
+  ollama-cache:
+    driver: local

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}OllamaManager{% endblock %}</title>
+    
+    <!-- Main CSS -->
+    <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('main.dashboard') }}">
+                🧠 OllamaManager
+            </a>
+            
+            <div class="navbar-nav">
+                <a class="nav-link" href="{{ url_for('main.dashboard') }}">
+                    📊 Dashboard
+                </a>
+                <a class="nav-link" href="{{ url_for('main.models_page') }}">
+                    🤖 Models
+                </a>
+                <a class="nav-link" href="{{ url_for('main.logs_page') }}">
+                    📄 Logs
+                </a>
+                <a class="nav-link" href="{{ url_for('main.chat_page') }}">
+                    💬 Chat
+                </a>
+                <a class="nav-link" href="{{ url_for('main.settings_page') }}">
+                    ⚙️ Settings
+                </a>
+                
+                <!-- Status indicator -->
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span id="status-text">Checking...</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mt-4">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Page Content -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-light text-center text-muted py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">
+                OllamaManager v1.0 | 
+                <a href="https://ollama.ai" target="_blank" class="text-decoration-none">Ollama.ai</a>
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Modules -->
+    <script src="{{ url_for('static', filename='js/modules/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/modules/ui.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

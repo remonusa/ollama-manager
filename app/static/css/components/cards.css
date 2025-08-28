@@ -1,0 +1,167 @@
+/* File: /static/css/components/cards.css */
+/* Purpose: Card component styles and variants */
+
+/* Base card styles */
+.card {
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  transition: all 0.2s ease-in-out;
+}
+
+.card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+/* Card header */
+.card-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+}
+
+.card-header:first-child {
+  border-top-left-radius: 0.75rem;
+  border-top-right-radius: 0.75rem;
+}
+
+.card-header h1,
+.card-header h2,
+.card-header h3,
+.card-header h4,
+.card-header h5,
+.card-header h6 {
+  margin: 0;
+  color: #111827;
+  font-weight: 600;
+}
+
+/* Card body */
+.card-body {
+  padding: 1.5rem;
+}
+
+.card-body:last-child {
+  border-bottom-left-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+}
+
+/* Card footer */
+.card-footer {
+  padding: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+}
+
+.card-footer:last-child {
+  border-bottom-left-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+}
+
+/* Card variants */
+.card-primary {
+  border-color: #3b82f6;
+}
+
+.card-primary .card-header {
+  background-color: #eff6ff;
+  border-bottom-color: #3b82f6;
+}
+
+.card-success {
+  border-color: #10b981;
+}
+
+.card-success .card-header {
+  background-color: #ecfdf5;
+  border-bottom-color: #10b981;
+}
+
+.card-warning {
+  border-color: #f59e0b;
+}
+
+.card-warning .card-header {
+  background-color: #fffbeb;
+  border-bottom-color: #f59e0b;
+}
+
+.card-danger {
+  border-color: #ef4444;
+}
+
+.card-danger .card-header {
+  background-color: #fef2f2;
+  border-bottom-color: #ef4444;
+}
+
+/* Card sizes */
+.card-sm .card-header,
+.card-sm .card-body,
+.card-sm .card-footer {
+  padding: 1rem;
+}
+
+.card-lg .card-header,
+.card-lg .card-body,
+.card-lg .card-footer {
+  padding: 2rem;
+}
+
+/* Interactive cards */
+.card-interactive {
+  cursor: pointer;
+}
+
+.card-interactive:hover {
+  border-color: #3b82f6;
+}
+
+/* Card with image */
+.card-image {
+  position: relative;
+}
+
+.card-image img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.card-image .card-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent);
+  border: none;
+  color: white;
+}
+
+.card-image .card-header h1,
+.card-image .card-header h2,
+.card-image .card-header h3,
+.card-image .card-header h4,
+.card-image .card-header h5,
+.card-image .card-header h6 {
+  color: white;
+}
+
+/* Card grid */
+.card-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.card-grid.grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
+.card-grid.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card-grid.grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+@media (max-width: 768px) {
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
+}

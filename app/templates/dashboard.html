@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - OllamaManager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h1>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-success" id="start-btn" onclick="startContainer()">
+                    <i class="fas fa-play me-1"></i>Start
+                </button>
+                <button type="button" class="btn btn-warning" id="restart-btn" onclick="restartContainer()">
+                    <i class="fas fa-redo me-1"></i>Restart
+                </button>
+                <button type="button" class="btn btn-danger" id="stop-btn" onclick="stopContainer()">
+                    <i class="fas fa-stop me-1"></i>Stop
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Container Status Card -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-server me-2"></i>Container Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-circle fa-3x" id="status-icon"></i>
+                </div>
+                <h4 class="text-center mb-3" id="status-text">Checking...</h4>
+                <div class="d-grid">
+                    <button class="btn btn-outline-primary" onclick="refreshStatus()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh Status
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Info Card -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>System Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="system-info">
+                    <p class="text-muted">Loading system information...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Card -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-success" onclick="showPullModelModal()">
+                        <i class="fas fa-download me-1"></i>Pull New Model
+                    </button>
+                    <button class="btn btn-outline-info" onclick="window.location.href='{{ url_for('main.logs_page') }}'">
+                        <i class="fas fa-file-alt me-1"></i>View Logs
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="window.location.href='{{ url_for('main.models_page') }}'">
+                        <i class="fas fa-robot me-1"></i>Manage Models
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Models Overview -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-robot me-2"></i>Installed Models
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="models-list">
+                    <p class="text-muted">Loading models...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pull Model Modal -->
+<div class="modal fade" id="pullModelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Pull New Model</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="pull-model-form">
+                    <div class="mb-3">
+                        <label for="model-name" class="form-label">Model Name</label>
+                        <input type="text" class="form-control" id="model-name" 
+                               placeholder="e.g., llama2:7b" required>
+                        <div class="form-text">Enter the model name from Ollama library</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="pullModel()">Pull Model</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables
+let containerStatus = 'unknown';
+let models = [];
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    refreshStatus();
+    loadSystemInfo();
+    loadModels();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(refreshStatus, 30000);
+});
+
+// Container management functions
+function startContainer() {
+    $.post('/api/container/start')
+        .done(function(response) {
+            if (response.success) {
+                showAlert('Container started successfully!', 'success');
+                refreshStatus();
+            } else {
+                showAlert('Failed to start container: ' + response.error, 'danger');
+            }
+        })
+        .fail(function() {
+            showAlert('Failed to start container', 'danger');
+        });
+}
+
+function stopContainer() {
+    $.post('/api/container/stop')
+        .done(function(response) {
+            if (response.success) {
+                showAlert('Container stopped successfully!', 'success');
+                refreshStatus();
+            } else {
+                showAlert('Failed to stop container: ' + response.error, 'danger');
+            }
+        })
+        .fail(function() {
+            showAlert('Failed to stop container', 'danger');
+        });
+}
+
+function restartContainer() {
+    $.post('/api/container/restart')
+        .done(function(response) {
+            if (response.success) {
+                showAlert('Container restarted successfully!', 'success');
+                refreshStatus();
+            } else {
+                showAlert('Failed to restart container: ' + response.error, 'danger');
+            }
+        })
+        .fail(function() {
+            showAlert('Failed to restart container', 'danger');
+        });
+}
+
+function refreshStatus() {
+    $.get('/api/status')
+        .done(function(response) {
+            if (response.success) {
+                updateStatusDisplay(response.container);
+                updateModelsList(response.system.models || []);
+            }
+        })
+        .fail(function() {
+            updateStatusDisplay({status: 'Error', running: false});
+        });
+}
+
+function updateStatusDisplay(status) {
+    containerStatus = status.status;
+    const statusText = document.getElementById('status-text');
+    const statusIcon = document.getElementById('status-icon');
+    
+    statusText.textContent = status.status;
+    
+    if (status.running) {
+        statusIcon.className = 'fas fa-circle fa-3x text-success';
+        statusText.className = 'text-center mb-3 text-success';
+    } else if (status.status === 'Stopped') {
+        statusIcon.className = 'fas fa-circle fa-3x text-warning';
+        statusText.className = 'text-center mb-3 text-warning';
+    } else {
+        statusIcon.className = 'fas fa-circle fa-3x text-danger';
+        statusText.className = 'text-center mb-3 text-danger';
+    }
+    
+    // Update button states
+    updateButtonStates(status.running);
+}
+
+function updateButtonStates(isRunning) {
+    document.getElementById('start-btn').disabled = isRunning;
+    document.getElementById('stop-btn').disabled = !isRunning;
+    document.getElementById('restart-btn').disabled = !isRunning;
+}
+
+function loadSystemInfo() {
+    $.get('/api/status')
+        .done(function(response) {
+            if (response.success && response.system) {
+                displaySystemInfo(response.system);
+            }
+        });
+}
+
+function displaySystemInfo(systemInfo) {
+    const container = document.getElementById('system-info');
+    if (systemInfo.version) {
+        container.innerHTML = `
+            <p><strong>Version:</strong> ${systemInfo.version}</p>
+            <p><strong>Status:</strong> <span class="badge bg-success">Online</span></p>
+        `;
+    } else {
+        container.innerHTML = '<p class="text-muted">System information unavailable</p>';
+    }
+}
+
+function loadModels() {
+    $.get('/api/models')
+        .done(function(response) {
+            if (response.success) {
+                updateModelsList(response.models);
+            }
+        });
+}
+
+function updateModelsList(modelsList) {
+    models = modelsList;
+    const container = document.getElementById('models-list');
+    
+    if (modelsList.length === 0) {
+        container.innerHTML = '<p class="text-muted">No models installed</p>';
+        return;
+    }
+    
+    let html = '<div class="row">';
+    modelsList.forEach(function(model) {
+        html += `
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title">${model.name}</h6>
+                        <p class="card-text text-muted">Size: ${formatSize(model.size)}</p>
+                        <p class="card-text text-muted">Modified: ${formatDate(model.modified_at)}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
+}
+
+function showPullModelModal() {
+    const modal = new bootstrap.Modal(document.getElementById('pullModelModal'));
+    modal.show();
+}
+
+function pullModel() {
+    const modelName = document.getElementById('model-name').value.trim();
+    if (!modelName) {
+        showAlert('Please enter a model name', 'warning');
+        return;
+    }
+    
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('pullModelModal'));
+    modal.hide();
+    
+    // Show loading state
+    showAlert('Pulling model... This may take a while.', 'info');
+    
+    $.post('/api/models/pull', JSON.stringify({model_name: modelName}), 'application/json')
+        .done(function(response) {
+            if (response.success) {
+                showAlert('Model pulled successfully!', 'success');
+                loadModels();
+            } else {
+                showAlert('Failed to pull model: ' + response.error, 'danger');
+            }
+        })
+        .fail(function() {
+            showAlert('Failed to pull model', 'danger');
+        });
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const container = document.querySelector('main .container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+function formatSize(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'Unknown';
+    const date = new Date(dateString);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+}
+</script>
+{% endblock %}

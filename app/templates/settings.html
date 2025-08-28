@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - OllamaManager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-cog me-2"></i>Application Settings</h1>
+            <button type="button" class="btn btn-primary" onclick="saveSettings()">
+                <i class="fas fa-save me-1"></i>Save Settings
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- General Settings -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-sliders-h me-2"></i>General Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="app-name" class="form-label">Application Name</label>
+                    <input type="text" class="form-control" id="app-name" 
+                           value="OllamaManager" placeholder="Application name">
+                </div>
+                <div class="mb-3">
+                    <label for="refresh-interval" class="form-label">Auto-refresh Interval (seconds)</label>
+                    <select class="form-select" id="refresh-interval">
+                        <option value="10">10 seconds</option>
+                        <option value="30" selected>30 seconds</option>
+                        <option value="60">1 minute</option>
+                        <option value="300">5 minutes</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="theme" class="form-label">Theme</label>
+                    <select class="form-select" id="theme">
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                        <option value="auto" selected>Auto (System)</option>
+                    </select>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="notifications" checked>
+                    <label class="form-check-label" for="notifications">
+                        Enable Notifications
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ollama Settings -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-server me-2"></i>Ollama Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="ollama-host" class="form-label">Ollama Host</label>
+                    <input type="text" class="form-control" id="ollama-host" 
+                           value="ollama" placeholder="ollama">
+                    <div class="form-text">Hostname or IP address of Ollama container</div>
+                </div>
+                <div class="mb-3">
+                    <label for="ollama-port" class="form-label">Ollama Port</label>
+                    <input type="number" class="form-control" id="ollama-port" 
+                           value="11434" min="1" max="65535">
+                    <div class="form-text">Port number for Ollama API</div>
+                </div>
+                <div class="mb-3">
+                    <label for="timeout" class="form-label">Request Timeout (seconds)</label>
+                    <input type="number" class="form-control" id="timeout" 
+                           value="30" min="5" max="300">
+                    <div class="form-text">Timeout for API requests</div>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="ssl-verify" checked>
+                    <label class="form-check-label" for="ssl-verify">
+                        Verify SSL Certificates
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Logging Settings -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-file-alt me-2"></i>Logging Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="log-level" class="form-label">Log Level</label>
+                    <select class="form-select" id="log-level">
+                        <option value="DEBUG">Debug</option>
+                        <option value="INFO" selected>Info</option>
+                        <option value="WARNING">Warning</option>
+                        <option value="ERROR">Error</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="log-retention" class="form-label">Log Retention (days)</label>
+                    <input type="number" class="form-control" id="log-retention" 
+                           value="30" min="1" max="365">
+                    <div class="form-text">How long to keep log files</div>
+                </div>
+                <div class="mb-3">
+                    <label for="max-log-size" class="form-label">Max Log File Size (MB)</label>
+                    <input type="number" class="form-control" id="max-log-size" 
+                           value="100" min="1" max="1000">
+                    <div class="form-text">Maximum size per log file</div>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="log-to-file" checked>
+                    <label class="form-check-label" for="log-to-file">
+                        Log to File
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Settings -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>Security Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="session-timeout" class="form-label">Session Timeout (minutes)</label>
+                    <input type="number" class="form-control" id="session-timeout" 
+                           value="60" min="15" max="1440">
+                    <div class="form-text">Session timeout in minutes</div>
+                </div>
+                <div class="mb-3">
+                    <label for="max-login-attempts" class="form-label">Max Login Attempts</label>
+                    <input type="number" class="form-control" id="max-login-attempts" 
+                           value="5" min="3" max="10">
+                    <div class="form-text">Maximum failed login attempts</div>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="require-auth" checked>
+                    <label class="form-check-label" for="require-auth">
+                        Require Authentication
+                    </label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="https-only">
+                    <label class="form-check-label" for="https-only">
+                        HTTPS Only
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Advanced Settings -->
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tools me-2"></i>Advanced Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="database-url" class="form-label">Database URL</label>
+                            <input type="text" class="form-control" id="database-url" 
+                                   value="postgresql://ollama_user:ollama_pass@postgres:5432/ollama_db" 
+                                   placeholder="Database connection string">
+                            <div class="form-text">PostgreSQL connection string</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="cache-ttl" class="form-label">Cache TTL (seconds)</label>
+                            <input type="number" class="form-control" id="cache-ttl" 
+                                   value="300" min="60" max="3600">
+                            <div class="form-text">Cache time-to-live</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="worker-threads" class="form-label">Worker Threads</label>
+                            <input type="number" class="form-control" id="worker-threads" 
+                                   value="4" min="1" max="16">
+                            <div class="form-text">Number of worker threads</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="max-upload-size" class="form-label">Max Upload Size (MB)</label>
+                            <input type="number" class="form-control" id="max-upload-size" 
+                                   value="16" min="1" max="100">
+                            <div class="form-text">Maximum file upload size</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Save Confirmation Modal -->
+<div class="modal fade" id="saveConfirmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Save Settings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to save these settings? Some changes may require a restart to take effect.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmSaveSettings()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize settings page
+document.addEventListener('DOMContentLoaded', function() {
+    loadSettings();
+});
+
+function loadSettings() {
+    // Load settings from localStorage or use defaults
+    const settings = getStoredSettings();
+    
+    // Apply settings to form elements
+    document.getElementById('app-name').value = settings.appName || 'Ollama Management GUI';
+    document.getElementById('refresh-interval').value = settings.refreshInterval || '30';
+    document.getElementById('theme').value = settings.theme || 'auto';
+    document.getElementById('notifications').checked = settings.notifications !== false;
+    
+    document.getElementById('ollama-host').value = settings.ollamaHost || 'ollama';
+    document.getElementById('ollama-port').value = settings.ollamaPort || '11434';
+    document.getElementById('timeout').value = settings.timeout || '30';
+    document.getElementById('ssl-verify').checked = settings.sslVerify !== false;
+    
+    document.getElementById('log-level').value = settings.logLevel || 'INFO';
+    document.getElementById('log-retention').value = settings.logRetention || '30';
+    document.getElementById('max-log-size').value = settings.maxLogSize || '100';
+    document.getElementById('log-to-file').checked = settings.logToFile !== false;
+    
+    document.getElementById('session-timeout').value = settings.sessionTimeout || '60';
+    document.getElementById('max-login-attempts').value = settings.maxLoginAttempts || '5';
+    document.getElementById('require-auth').checked = settings.requireAuth !== false;
+    document.getElementById('https-only').checked = settings.httpsOnly || false;
+    
+    document.getElementById('database-url').value = settings.databaseUrl || 'postgresql://ollama_user:ollama_pass@postgres:5432/ollama_db';
+    document.getElementById('cache-ttl').value = settings.cacheTtl || '300';
+    document.getElementById('worker-threads').value = settings.workerThreads || '4';
+    document.getElementById('max-upload-size').value = settings.maxUploadSize || '16';
+}
+
+function getStoredSettings() {
+    try {
+        const stored = localStorage.getItem('ollama-gui-settings');
+        return stored ? JSON.parse(stored) : {};
+    } catch (e) {
+        console.error('Failed to load stored settings:', e);
+        return {};
+    }
+}
+
+function saveSettings() {
+    const modal = new bootstrap.Modal(document.getElementById('saveConfirmModal'));
+    modal.show();
+}
+
+function confirmSaveSettings() {
+    const settings = {
+        appName: document.getElementById('app-name').value,
+        refreshInterval: document.getElementById('refresh-interval').value,
+        theme: document.getElementById('theme').value,
+        notifications: document.getElementById('notifications').checked,
+        
+        ollamaHost: document.getElementById('ollama-host').value,
+        ollamaPort: document.getElementById('ollama-port').value,
+        timeout: document.getElementById('timeout').value,
+        sslVerify: document.getElementById('ssl-verify').checked,
+        
+        logLevel: document.getElementById('log-level').value,
+        logRetention: document.getElementById('log-retention').value,
+        maxLogSize: document.getElementById('max-log-size').value,
+        logToFile: document.getElementById('log-to-file').checked,
+        
+        sessionTimeout: document.getElementById('session-timeout').value,
+        maxLoginAttempts: document.getElementById('max-login-attempts').value,
+        requireAuth: document.getElementById('require-auth').checked,
+        httpsOnly: document.getElementById('https-only').checked,
+        
+        databaseUrl: document.getElementById('database-url').value,
+        cacheTtl: document.getElementById('cache-ttl').value,
+        workerThreads: document.getElementById('worker-threads').value,
+        maxUploadSize: document.getElementById('max-upload-size').value
+    };
+    
+    try {
+        localStorage.setItem('ollama-gui-settings', JSON.stringify(settings));
+        AppUtils.showAlert('Settings saved successfully!', 'success');
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('saveConfirmModal'));
+        modal.hide();
+        
+        // Apply theme if changed
+        applyTheme(settings.theme);
+        
+    } catch (e) {
+        AppUtils.showAlert('Failed to save settings: ' + e.message, 'danger');
+    }
+}
+
+function applyTheme(theme) {
+    if (theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.body.classList.add('dark-theme');
+    } else {
+        document.body.classList.remove('dark-theme');
+    }
+}
+
+function resetToDefaults() {
+    if (confirm('Are you sure you want to reset all settings to defaults? This action cannot be undone.')) {
+        localStorage.removeItem('ollama-gui-settings');
+        loadSettings();
+        AppUtils.showAlert('Settings reset to defaults', 'info');
+    }
+}
+
+// Theme change handler
+document.getElementById('theme').addEventListener('change', function() {
+    applyTheme(this.value);
+});
+
+// Auto-save on some changes
+document.querySelectorAll('input, select').forEach(function(element) {
+    element.addEventListener('change', function() {
+        // Auto-save certain settings
+        if (['theme', 'refresh-interval'].includes(this.id)) {
+            const settings = getStoredSettings();
+            settings[this.id === 'theme' ? 'theme' : 'refreshInterval'] = this.value;
+            localStorage.setItem('ollama-gui-settings', JSON.stringify(settings));
+        }
+    });
+});
+</script>
+{% endblock %}

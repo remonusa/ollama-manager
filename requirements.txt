@@ -1,0 +1,39 @@
+# Ollama Management GUI - Python Dependencies
+# Core Flask framework and extensions
+
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.5
+Flask-CORS==4.0.0
+Flask-Login==0.6.3
+
+# Database
+psycopg2-binary==2.9.9
+SQLAlchemy==2.0.23
+
+# HTTP requests and API handling
+requests==2.31.0
+urllib3==2.1.0
+
+# Docker integration
+docker==7.1.0
+
+# Environment and configuration
+python-dotenv==1.0.0
+PyYAML==6.0.1
+
+# Utilities
+click==8.1.7
+itsdangerous==2.1.2
+Jinja2==3.1.2
+MarkupSafe==2.1.3
+Werkzeug==3.0.1
+
+# Development and testing (optional)
+pytest==7.4.3
+pytest-flask==1.3.0
+black==23.11.0
+flake8==6.1.0
+
+# Production server
+gunicorn==21.2.0

@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Models - OllamaManager{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+        <h1>🤖 Models Management</h1>
+        <button class="btn btn-success" id="pull-model-header-btn">
+            + Pull New Model
+        </button>
+    </div>
+
+    <!-- Installed Models -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📦 Installed Models</h3>
+        </div>
+        <div class="card-body">
+            <div id="models-list">
+                <div class="text-center text-muted">
+                    <div class="loading"></div>
+                    <p class="mt-2">Loading models...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pull New Model -->
+    <div class="card">
+        <div class="card-header">
+            <h3>⬇️ Pull New Model</h3>
+        </div>
+        <div class="card-body">
+            <form id="pull-model-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label for="model-name" class="form-label">Model Name</label>
+                    <input type="text" id="model-name" class="form-control" 
+                           placeholder="e.g., mistral, llama2, codellama" 
+                           value="mistral">
+                    <small class="text-muted">Enter the model name from Ollama library</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="model-tag" class="form-label">Tag (Optional)</label>
+                    <input type="text" id="model-tag" class="form-control" 
+                           placeholder="e.g., latest, 7b, 13b" 
+                           value="latest">
+                    <small class="text-muted">Leave empty for latest version</small>
+                </div>
+                
+                <div class="md:col-span-2 flex gap-2">
+                    <button type="button" class="btn btn-secondary" onclick="this.form.reset()">
+                        Cancel
+                    </button>
+                    <button type="submit" id="pull-model-btn" class="btn btn-primary">
+                        Pull Model
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Model Information -->
+    <div class="card" id="model-info-card" style="display: none;">
+        <div class="card-header">
+            <h3>ℹ️ Model Information</h3>
+        </div>
+        <div class="card-body">
+            <div id="model-info">
+                <div class="text-center text-muted">
+                    <div class="loading"></div>
+                    <p class="mt-2">Loading model information...</p>
+                </div>
+            </div>
+            
+            <div class="flex gap-2 mt-4">
+                <button class="btn btn-secondary" onclick="hideModelInfo()">
+                    Close
+                </button>
+                <button class="btn btn-danger" id="remove-model-btn">
+                    Remove Model
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Debug Information -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🐛 Debug Information</h3>
+        </div>
+        <div class="card-body">
+            <div id="debug-info">
+                <p class="text-muted">Debug information will appear here...</p>
+            </div>
+            <button class="btn btn-info btn-sm" onclick="refreshDebugInfo()">
+                Refresh Debug Info
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Models page specific JavaScript
+class ModelsPage {
+    constructor() {
+        this.currentModel = null;
+        this.apiService = new ApiService();
+        this.uiService = new UIService();
+        this.init();
+    }
+
+    init() {
+        this.setupEventListeners();
+        this.loadModels();
+        this.logDebug('ModelsPage initialized');
+    }
+
+    setupEventListeners() {
+        // Pull model form
+        const pullModelForm = document.getElementById('pull-model-form');
+        if (pullModelForm) {
+            pullModelForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.pullModel();
+            });
+        }
+
+        // Pull model header button
+        const pullModelHeaderBtn = document.getElementById('pull-model-header-btn');
+        if (pullModelHeaderBtn) {
+            pullModelHeaderBtn.addEventListener('click', () => this.pullModel());
+        }
+
+        // Remove model button
+        const removeModelBtn = document.getElementById('remove-model-btn');
+        if (removeModelBtn) {
+            removeModelBtn.addEventListener('click', () => this.removeCurrentModel());
+        }
+    }
+
+    async loadModels() {
+        try {
+            this.logDebug('Loading models...');
+            const models = await this.apiService.getModels();
+            this.logDebug('Models response:', models);
+            this.updateModelsDisplay(models);
+        } catch (error) {
+            this.logDebug('Error loading models:', error);
+            this.uiService.showError('Failed to load models: ' + error.message);
+        }
+    }
+
+    updateModelsDisplay(models) {
+        const modelsContainer = document.getElementById('models-list');
+        if (!modelsContainer) return;
+        
+        if (models.success && models.models && models.models.length > 0) {
+            this.logDebug('Displaying models:', models.models);
+            modelsContainer.innerHTML = models.models.map(model => this.createModelCard(model)).join('');
+        } else {
+            this.logDebug('No models found, showing empty state');
+            modelsContainer.innerHTML = `
+                <div class="text-center py-5">
+                    <p class="text-lg">🤖</p>
+                    <h5 class="text-muted">No Models Installed</h5>
+                    <p class="text-muted">Get started by pulling your first model from the Ollama library.</p>
+                </div>
+            `;
+        }
+    }
+
+    createModelCard(model) {
+        const size = this.uiService.formatFileSize(model.size || 0);
+        const modified = this.uiService.formatDate(model.modified_at || new Date());
+        
+        return `
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="flex items-center justify-between mb-2">
+                        <h5 class="card-title mb-0">${model.name}</h5>
+                        <div class="flex gap-2">
+                            <button class="btn btn-info btn-sm" onclick="modelsPage.showModelInfo('${model.name}')">
+                                Info
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="modelsPage.removeModel('${model.name}')">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-muted">Size: ${size}</p>
+                    <p class="text-muted">Modified: ${modified}</p>
+                </div>
+            </div>
+        `;
+    }
+
+    async pullModel() {
+        const modelNameInput = document.getElementById('model-name');
+        const modelTagInput = document.getElementById('model-tag');
+        
+        const modelName = modelNameInput?.value?.trim();
+        const modelTag = modelTagInput?.value?.trim();
+        
+        if (!modelName) {
+            this.uiService.showError('Please enter a model name');
+            return;
+        }
+        
+        const fullModelName = modelTag ? `${modelName}:${modelTag}` : modelName;
+        this.logDebug('Pulling model:', fullModelName);
+        
+        try {
+            const pullBtn = document.getElementById('pull-model-btn');
+            const stopLoading = this.uiService.showLoading(pullBtn, 'Pulling...');
+            
+            const result = await this.apiService.pullModel(fullModelName);
+            this.logDebug('Pull result:', result);
+            
+            if (result.success) {
+                this.uiService.showSuccess(`Model ${fullModelName} pulled successfully!`);
+                modelNameInput.value = '';
+                modelTagInput.value = '';
+                setTimeout(() => this.loadModels(), 2000);
+            } else {
+                this.uiService.showError(`Failed to pull model: ${result.error}`);
+            }
+            
+            stopLoading();
+        } catch (error) {
+            this.logDebug('Error pulling model:', error);
+            this.uiService.showError('Error pulling model: ' + error.message);
+        }
+    }
+
+    async showModelInfo(modelName) {
+        this.currentModel = modelName;
+        this.logDebug('Showing model info for:', modelName);
+        
+        const modelInfoCard = document.getElementById('model-info-card');
+        if (modelInfoCard) {
+            modelInfoCard.style.display = 'block';
+        }
+        
+        await this.loadModelInfo(modelName);
+    }
+
+    async loadModelInfo(modelName) {
+        try {
+            this.logDebug('Loading model info for:', modelName);
+            const models = await this.apiService.getModels();
+            
+            if (models.success && models.models) {
+                const model = models.models.find(m => m.name === modelName);
+                if (model) {
+                    this.displayModelInfo(model);
+                } else {
+                    this.showModelInfoError('Model not found');
+                }
+            }
+        } catch (error) {
+            this.logDebug('Error loading model info:', error);
+            this.showModelInfoError('Failed to load model information');
+        }
+    }
+
+    displayModelInfo(model) {
+        const container = document.getElementById('model-info');
+        const size = this.uiService.formatFileSize(model.size || 0);
+        const modified = this.uiService.formatDate(model.modified_at || new Date());
+        
+        container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <h6>Basic Information</h6>
+                    <div class="space-y-2">
+                        <div><strong>Name:</strong> ${model.name}</div>
+                        <div><strong>Size:</strong> ${size}</div>
+                        <div><strong>Modified:</strong> ${modified}</div>
+                    </div>
+                </div>
+                <div>
+                    <h6>Actions</h6>
+                    <div class="space-y-2">
+                        <button class="btn btn-primary w-full" onclick="window.location.href='/chat'">
+                            Start Chat
+                        </button>
+                        <button class="btn btn-outline-info w-full" onclick="modelsPage.copyModelName('${model.name}')">
+                            Copy Name
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    showModelInfoError(message) {
+        const container = document.getElementById('model-info');
+        container.innerHTML = `<p class="text-danger">${message}</p>`;
+    }
+
+    hideModelInfo() {
+        const modelInfoCard = document.getElementById('model-info-card');
+        if (modelInfoCard) {
+            modelInfoCard.style.display = 'none';
+        }
+        this.currentModel = null;
+    }
+
+    async removeModel(modelName) {
+        if (!modelName) {
+            this.uiService.showError('No model specified for removal');
+            return;
+        }
+        
+        const confirmed = await this.uiService.confirm(
+            `Are you sure you want to remove the model "${modelName}"?`,
+            'Remove Model'
+        );
+        
+        if (!confirmed) return;
+        
+        this.logDebug('Removing model:', modelName);
+        
+        try {
+            const result = await this.apiService.removeModel(modelName);
+            this.logDebug('Remove result:', result);
+            
+            if (result.success) {
+                this.uiService.showSuccess(`Model ${modelName} removed successfully!`);
+                setTimeout(() => this.loadModels(), 1000);
+                if (this.currentModel === modelName) {
+                    this.hideModelInfo();
+                }
+            } else {
+                this.uiService.showError(`Failed to remove model: ${result.error}`);
+            }
+        } catch (error) {
+            this.logDebug('Error removing model:', error);
+            this.uiService.showError('Error removing model: ' + error.message);
+        }
+    }
+
+    async removeCurrentModel() {
+        if (this.currentModel) {
+            await this.removeModel(this.currentModel);
+        }
+    }
+
+    copyModelName(modelName) {
+        navigator.clipboard.writeText(modelName).then(() => {
+            this.uiService.showSuccess('Model name copied to clipboard!');
+        }).catch(() => {
+            this.uiService.showWarning('Failed to copy model name');
+        });
+    }
+
+    logDebug(message, data = null) {
+        const debugContainer = document.getElementById('debug-info');
+        if (debugContainer) {
+            const timestamp = new Date().toLocaleTimeString();
+            let logMessage = `[${timestamp}] ${message}`;
+            if (data) {
+                logMessage += `: ${JSON.stringify(data, null, 2)}`;
+            }
+            
+            debugContainer.innerHTML = `
+                <div class="space-y-2">
+                    <div class="text-sm font-mono bg-gray-100 p-2 rounded">
+                        ${logMessage}
+                    </div>
+                    <div class="text-xs text-muted">
+                        Previous logs: ${debugContainer.innerHTML}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Also log to console
+        console.log(`[ModelsPage] ${message}`, data);
+    }
+
+    refreshDebugInfo() {
+        this.logDebug('Debug info refreshed');
+        this.loadModels();
+    }
+}
+
+// Initialize the models page when DOM is loaded
+let modelsPage;
+document.addEventListener('DOMContentLoaded', function() {
+    modelsPage = new ModelsPage();
+});
+
+// Make it globally accessible for onclick handlers
+window.modelsPage = null;
+document.addEventListener('DOMContentLoaded', function() {
+    window.modelsPage = new ModelsPage();
+});
+</script>
+{% endblock %}
